@@ -34,6 +34,9 @@ import grxsys  # noqa: E402
 # global flags (free: 0x3D8, 0x3F4, 0x3FC): `flag` activated (the list shows
 # it), `open_flag` opened (the first touch's "I'll open the gate!"), list value (>= 0x26).
 # The name is the map's own location name (script 0xE000), as the game's list entries are.
+# `solved`: dungeon flags of the map's sequences behind the gate. The game clears
+# dungeon flags on leaving the dungeon, so an arrival through the gate sets them
+# again, and the map's own restore OCCS put the floors and walls as walked past.
 GATES = [
     dict(mod="land-ruins-2-geo-gate", desc="a new Geo Gate on Land Ruins 2, which has none",
          map=0x4040, pos=(-25.0, 700.0, -4300.0), facing=0.0, name="Land Ruins 2", flag=0x3F0, open_flag=0x3F1,
@@ -46,7 +49,11 @@ GATES = [
     # gates share one first-touch flag, so each gets an `open_flag` of its own
     dict(mod="land-ruins-3-geo-gate", desc="Land Ruins 3's exit-only Geo Gate made two-way",
          map=0x4050, pos=(-2.0, 405.0, 2.0), facing=0.0, name="Land Ruins 3", flag=0x3C8,
-         open_flag=0x3ED, value=0x27, exit=True, exit_group=0x3C),
+         open_flag=0x3ED, value=0x27, exit=True, exit_group=0x3C,
+         # 3, 4: the west room's floor falls, its switch raises the jump stones (and
+         # drops a wall); 6: the floor north of the gate falls (drops the walls
+         # there); 5, 8: the east side's. 7, the north hall's, is ahead of the gate
+         solved=(3, 4, 5, 6, 8)),
     dict(mod="aqua-ruins-geo-gate", desc="Aqua Ruins' Energy Conversion exit-only Geo Gate made two-way",
          map=0x50F0, pos=(-692.0, 220.0, 7082.0), facing=0.0, name="Aqua Ruins - Energy Conversion",
          flag=0x3CA, open_flag=0x3EE, value=0x28, exit=True, exit_group=0x3C),
@@ -80,6 +87,7 @@ TOWN_MAPS = (0x2000, 0xE400)   # the town, and its file once system flag 0x88 is
 VARIANTS = 4                   # map files n..n+3: one map's story variants (MapHasVariant), same layout
 GROUP = 0x3D                 # OCC/OCCS id group of a gate (free in the target maps: checked)
 SCRIPT_FLAG_BASE = 0xAC8     # script flag n = global flag n - 0xAC8 (variable area = save +0x1E38)
+DUNGEON_FLAG_BASE = 0x13F8   # script flag of dungeon flag 0 (save +0x20B7)
 ARRIVED_FLAG = 0xEBA         # global 0x3F2: "came through a gate", shared by every gate
 TOWN_JUMP_TEMPLATE = 0x3D22  # town OCC: the jump to 0x5020's gate
 TOWN_OCCS_TEMPLATE = 0x3D0A  # town OCCS for list value 3 (0x5020)
@@ -451,6 +459,7 @@ def exit_gate_patch(tpl, d, g):
     list then uses), then use. Added: the arrival entrance; the arrival
     OCCs the template has and it lacks, and its empty arrival OCCS 5 (the
     white of the jump stays on screen without it) filled as the template's;
+    for `solved`, a hook on 0x1001 that sets those dungeon flags on arrival;
     the template's effect pack (the exit gates' own draws them in another
     colour); and the template's first-touch message ("I'll open the gate!")
     instead of the exit gate's ("only good for returning to Locca")"""
@@ -519,8 +528,24 @@ def exit_gate_patch(tpl, d, g):
         a.end()
         return {}
 
-    new = add_code(body, first_touch)
-    index = [(sid, new if sid == 0x3001 else v) for sid, v in index]
+    new = {0x3001: add_code(body, first_touch)}
+
+    if g.get("solved"):
+        have = dict(index)
+        if 0x1001 not in have:
+            raise SystemExit("map %#x has no arrival script 0x1001" % g["map"])
+
+        def arrive(a):
+            a.flag(ARRIVED_FLAG, 3)
+            a.jump(1, "out")
+            for f in g["solved"]:
+                a.flag(DUNGEON_FLAG_BASE + f, 1)
+            L = {"out": a.here()}
+            a.jump(2, have[0x1001] * 8)    # the map's own, which clears ARRIVED_FLAG
+            return L
+
+        new[0x1001] = add_code(body, arrive)
+    index = [(sid, new.get(sid, v)) for sid, v in index]
     p.set(0x08, len(ents))
     p.section(0x0C, b"".join(ents))
     p.set(0x28, len(occ))
