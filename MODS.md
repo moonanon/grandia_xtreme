@@ -114,6 +114,11 @@ either thief mod.
 | `map-overlay` | M (or R3) spreads the minimap flat over the whole field while you keep walking |
 | `minimap-entrances` | the minimap shows every map's entrances, and Geo Gates in cyan |
 
+Leaving a dungeon resets its puzzles. Arriving through the Land Ruins 3 gate
+therefore marks the ones behind it as done (the collapsed floors, the west room's
+raised jump stones and the walls they open), so the way back can be walked. The
+north hall's, ahead of the gate, is left to play.
+
 The Geo Gate mods patch map files (`mods/mdt/XXXX.mdp`, named after the map
 file, four for a map's story variants) and Locca's gate list (`mods/flaglist.txt`).
 A gate is activated as the game's are: touch it once, then again; it then shows in
