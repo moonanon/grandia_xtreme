@@ -28,8 +28,8 @@ The more vanilla, "canon" take: it keeps the game's own rules and scale and
 gives the other characters thief gear, so Titto is still the thief, only no
 longer the only one. It has two lines, one for items and one for gold. Only the
 **killer's** bonuses count for either. Get Item, enemies and the skills are as
-they were. A piece's text says how much it raises its rate (slightly,
-moderately, greatly, massively).
+they were. A piece's text says how big its bonus is ("Slight boost to item drops.",
+then Moderate, Great, Massive).
 
 #### Item line
 
@@ -67,8 +67,8 @@ New armor's defense is that of the shop armor it is modelled on, less 12%
 armor's other bonuses or effects.
 
 All gold gear, the game's three included (Geo Blade, Bandit Armor, Miser
-Turban), says how much it raises the "chance of more gold", in place of the
-game's "Enemy drops more gold when defeated".
+Turban), says how big its bonus is ("Slight chance of more gold.", and so on),
+in place of the game's "Enemy drops more gold when defeated".
 
 The gold bonuses stack, with the game's Geo Blade (Evan), Miser Turban and the
 gold skill (+2 a level). Lupin's Vest, Lupin's Ring and the skill at level 5

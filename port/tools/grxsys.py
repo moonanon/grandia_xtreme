@@ -28,7 +28,10 @@ SHOP_TABLE = 0xA0    # header word: 3 shop lists of 150 x 10 bytes (id, 3 requir
 SHOP_LIST = 1500
 EFFECT_DROP_RATE = 0x75
 EFFECT_GOLD_RATE = 0xA8   # chance the gold dropped is the enemy's large payout
-EFFECT_TEXT = {EFFECT_DROP_RATE: "item drop rate", EFFECT_GOLD_RATE: "chance of more gold"}
+# A gear's bonus text, after its size word: the item screen draws both parts on
+# one line, and from about 32 characters it runs past the box
+EFFECT_TEXT = {EFFECT_DROP_RATE: ("boost to ", "item drops"), EFFECT_GOLD_RATE: ("chance of ", "more gold")}
+BONUS_TEXT_MAX = 30         # with the period
 CHAR = dict(evan=0x01, brandol=0x02, carmyne=0x04, jaid=0x08, titto=0x10, ulk=0x20, myamm=0x40, lutina=0x80)
 
 PIRATES_RING = 26
@@ -116,8 +119,11 @@ class Pack:
 
     def set_bonus_text(self, row, bonus, effect):
         """An item row's description of its bonus: how much, and what it raises"""
-        word = "Slightly" if bonus <= 10 else "Moderately" if bonus <= 20 else "Greatly" if bonus <= 45 else "Massively"
-        lines = text(word + " increases ", b"\x00") + text(EFFECT_TEXT[effect], b"\x4d\xf9\x00") + b"\x00"
+        word = "Slight" if bonus <= 10 else "Moderate" if bonus <= 20 else "Great" if bonus <= 45 else "Massive"
+        first, second = EFFECT_TEXT[effect]
+        first = word + " " + first
+        assert len(first + second + ".") <= BONUS_TEXT_MAX, "bonus text too long: " + first + second
+        lines = text(first) + text(second, LINE) + b"\x00"
         struct.pack_into("<I", row, 0x14, self.append(lines) - self.word(ITEM_TABLE))
 
     def add_item(self, like, lo, hi, name, kind, desc, price, mask, attack, bonus,
